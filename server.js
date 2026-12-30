@@ -10,6 +10,11 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+// Requests without a JSON body should fail validation, not crash the handler.
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
+});
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -34,23 +39,32 @@ function nextId(items) {
   return items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
 }
 
+// Accepts real calendar dates written as YYYY-MM-DD.
+function isValidDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !isNaN(date) && date.toISOString().startsWith(value);
+}
+
 function validateTransaction(body) {
   const { type, amount, description, category, date } = body;
   if (!['income', 'expense'].includes(type)) return 'type must be "income" or "expense"';
-  if (typeof amount !== 'number' || isNaN(amount) || amount <= 0) return 'amount must be a positive number';
+  if (!Number.isFinite(amount) || amount <= 0) return 'amount must be a positive number';
   if (!description || typeof description !== 'string') return 'description is required';
   if (!category || typeof category !== 'string') return 'category is required';
-  if (!date || typeof date !== 'string') return 'date is required';
+  if (!isValidDate(date)) return 'date must be a valid YYYY-MM-DD date';
   return null;
 }
 
 function validateGoal(body) {
   const { name, target } = body;
   if (!name || typeof name !== 'string') return 'name is required';
-  if (typeof target !== 'number' || isNaN(target) || target <= 0) return 'target must be a positive number';
-  if (body.current !== undefined && (typeof body.current !== 'number' || isNaN(body.current))) {
-    return 'current must be a number';
+  if (!Number.isFinite(target) || target <= 0) return 'target must be a positive number';
+  if (body.current !== undefined && (!Number.isFinite(body.current) || body.current < 0)) {
+    return 'current must be zero or a positive number';
   }
+  if (body.color && !/^#[0-9a-f]{6}$/i.test(body.color)) return 'color must look like #6366f1';
+  if (body.date && !isValidDate(body.date)) return 'date must be a valid YYYY-MM-DD date';
   return null;
 }
 
@@ -85,7 +99,7 @@ app.post('/api/auth/register', authLimiter, (req, res) => {
 
 app.post('/api/auth/login', authLimiter, (req, res) => {
   const { username, password } = req.body;
-  if (!username || !password) {
+  if (!username || typeof username !== 'string' || !password || typeof password !== 'string') {
     return res.status(400).json({ error: 'Username and password are required' });
   }
 
@@ -171,10 +185,19 @@ app.put('/api/goals/:id', requireAuth, (req, res) => {
   if (!goal) return res.status(404).json({ error: 'Goal not found' });
 
   const { name, target, current, color, date } = req.body;
-  if (name !== undefined) goal.name = name;
-  if (target !== undefined) goal.target = target;
-  if (current !== undefined) goal.current = current;
-  if (color !== undefined) goal.color = color;
+  const error = validateGoal({
+    name: name ?? goal.name,
+    target: target ?? goal.target,
+    current: current ?? goal.current,
+    color,
+    date
+  });
+  if (error) return res.status(400).json({ error });
+
+  if (name != null) goal.name = name;
+  if (target != null) goal.target = target;
+  if (current != null) goal.current = current;
+  if (color) goal.color = color;
   if (date !== undefined) goal.date = date;
 
   writeData(data);
