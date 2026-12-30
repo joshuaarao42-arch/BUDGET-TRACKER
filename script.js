@@ -311,8 +311,8 @@ function renderRecentTransactions() {
                 <i class="fas ${categories[t.category]?.icon || 'fa-tag'}"></i>
             </div>
             <div class="transaction-details">
-                <div class="transaction-title">${t.description}</div>
-                <div class="transaction-meta">${categories[t.category]?.label || t.category} • ${formatDate(t.date)}</div>
+                <div class="transaction-title">${escapeHtml(t.description)}</div>
+                <div class="transaction-meta">${escapeHtml(categories[t.category]?.label || t.category)} • ${formatDate(t.date)}</div>
             </div>
             <div class="transaction-amount ${t.type}">
                 ${t.type === 'income' ? '+' : '-'}₱${t.amount.toFixed(2)}
@@ -339,11 +339,11 @@ function createGoalCard(goal) {
         <div class="goal-card">
             <div class="goal-header">
                 <div>
-                    <div class="goal-title">${goal.name}</div>
+                    <div class="goal-title">${escapeHtml(goal.name)}</div>
                     <div class="goal-target">Target: ₱${goal.target.toLocaleString()}</div>
                 </div>
                 <div class="goal-header-icons">
-                    <div style="color: ${goal.color}; font-size: 1.5rem;">
+                    <div style="color: ${safeColor(goal.color)}; font-size: 1.5rem;">
                         <i class="fas fa-bullseye"></i>
                     </div>
                     <button type="button" class="goal-delete-btn" onclick="deleteGoal(${goal.id})" title="Delete goal">
@@ -351,10 +351,10 @@ function createGoalCard(goal) {
                     </button>
                 </div>
             </div>
-            <div class="goal-amount" style="color: ${goal.color}">₱${goal.current.toLocaleString()}</div>
+            <div class="goal-amount" style="color: ${safeColor(goal.color)}">₱${goal.current.toLocaleString()}</div>
             <div class="goal-progress">
                 <div class="progress-bar">
-                    <div class="progress-fill" style="width: ${percent}%; background: ${goal.color};"></div>
+                    <div class="progress-fill" style="width: ${percent}%; background: ${safeColor(goal.color)};"></div>
                 </div>
                 <div class="goal-stats">
                     <span>${percent.toFixed(1)}% complete</span>
@@ -399,8 +399,8 @@ function renderTransactionsTable() {
     tbody.innerHTML = filtered.map(t => `
         <tr>
             <td>${formatDate(t.date)}</td>
-            <td>${t.description}</td>
-            <td><span class="category-badge ${t.category}"><i class="fas ${categories[t.category]?.icon || 'fa-tag'}"></i> ${categories[t.category]?.label || t.category}</span></td>
+            <td>${escapeHtml(t.description)}</td>
+            <td><span class="category-badge ${escapeHtml(t.category)}"><i class="fas ${categories[t.category]?.icon || 'fa-tag'}"></i> ${escapeHtml(categories[t.category]?.label || t.category)}</span></td>
             <td class="amount-cell ${t.type}">${t.type === 'income' ? '+' : '-'}₱${t.amount.toFixed(2)}</td>
             <td>
                 <button class="action-btn" onclick="deleteTransaction(${t.id})">
@@ -605,7 +605,7 @@ function updateExpenseChart() {
         <div class="legend-item">
             <div class="legend-color" style="background: ${colors[i]}"></div>
             <div class="legend-info">
-                <span class="legend-label">${labels[i]}</span>
+                <span class="legend-label">${escapeHtml(labels[i])}</span>
                 <span class="legend-value">${((data[i] / total) * 100).toFixed(1)}%</span>
             </div>
         </div>
@@ -695,6 +695,15 @@ function init3DTilt() {
             card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
         });
     });
+}
+
+// User text must be escaped before it goes into innerHTML.
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function safeColor(color) {
+    return /^#[0-9a-f]{6}$/i.test(color) ? color : '#6366f1';
 }
 
 function formatDate(dateStr) {
