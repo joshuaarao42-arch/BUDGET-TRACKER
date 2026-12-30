@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initCharts();
     init3DTilt();
 
-    document.getElementById('transaction-date').valueAsDate = new Date();
+    document.getElementById('transaction-date').value = toLocalDateString(new Date());
 
     await checkExistingSession();
 });
@@ -219,10 +219,17 @@ function navigateTo(pageId) {
     if (pageId === 'analytics') updateAnalyticsCharts();
 }
 
-function getMonthKey(offsetFromCurrent = 0) {
-    const d = new Date();
-    d.setMonth(d.getMonth() + offsetFromCurrent);
-    return d.toISOString().substring(0, 7); // "YYYY-MM"
+// Local calendar date as "YYYY-MM-DD". toISOString() would use UTC, which is
+// still the previous day before 8 AM in the Philippines.
+function toLocalDateString(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function getMonthKey(offsetFromCurrent = 0, now = new Date()) {
+    // Start from day 1 so e.g. March 31 minus one month is February, not March 3.
+    const d = new Date(now.getFullYear(), now.getMonth() + offsetFromCurrent, 1);
+    return toLocalDateString(d).substring(0, 7); // "YYYY-MM"
 }
 
 function sumByTypeAndMonth(type, monthKey) {
@@ -432,7 +439,7 @@ function initForms() {
 
             closeModal('transaction-modal');
             e.target.reset();
-            document.getElementById('transaction-date').valueAsDate = new Date();
+            document.getElementById('transaction-date').value = toLocalDateString(new Date());
             setTransactionType('expense');
 
             updateDashboard();
