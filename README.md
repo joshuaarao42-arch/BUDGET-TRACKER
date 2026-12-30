@@ -48,17 +48,27 @@ Install dependencies:
 npm install
 ```
 
-Start the server:
+Set `JWT_SECRET` to a long random text of your own (it signs logins), then start the server:
 
 ```bash
-npm start
+JWT_SECRET=your-own-long-random-text npm start
 ```
 
-Open your browser and visit:
+On Windows PowerShell: `$env:JWT_SECRET="your-own-long-random-text"; npm start`
 
-```
-https://budget-tracker-gjoj.onrender.com/
-```
+Open http://localhost:3000 in your browser. Your data is saved in `data.json`.
+
+Run the tests with `npm test`.
+
+## Deploying to Netlify
+
+`netlify.toml` has the build settings. The page is published from `dist`, the API runs as Netlify Functions, and accounts and records are kept in Netlify Blobs.
+
+1. Connect the Netlify site to this repository (a site made by dragging in a folder cannot run the API).
+2. In Netlify, open **Project configuration → Environment variables** and add `JWT_SECRET` with a long random value. Never commit it.
+3. Deploy again, then open `/api/health` on the site. It should show `{"status":"ok"}`.
+
+Deploy previews start with empty data and never touch the live accounts.
 
 ## Project Structure
 
@@ -66,9 +76,13 @@ https://budget-tracker-gjoj.onrender.com/
 ├── index.html
 ├── style.css
 ├── script.js
-├── server.js
+├── server.js              # runs the app on your computer
+├── app.js                 # the API
 ├── auth.js
-├── db.js
+├── db.js                  # saves to data.json
+├── netlify.toml
+├── netlify/               # runs the same API on Netlify
+├── tests/
 ├── package.json
 ```
 
