@@ -4,14 +4,18 @@
   "description": "Backend API for the Vault budget tracker",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build": "node -e \"for (const f of ['index.html','style.css','script.js']) require('fs').cpSync(f, 'dist/'+f)\"",
+    "test": "node --test \"tests/*.test.js\""
   },
   "license": "ISC",
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.1",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "serverless-http": "^4.0.0"
   }
 }

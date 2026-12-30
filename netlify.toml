@@ -1,0 +1,11 @@
+[build]
+  # Publish only the page itself, not the server code.
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
