@@ -144,3 +144,6 @@ vite.config.ts.timestamp-*
 
 # Local app data (accounts and password hashes)
 data.json
+
+# Local Netlify state
+.netlify

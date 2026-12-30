@@ -11,7 +11,7 @@ let server, base, dir;
 // Runs the real server from a temporary copy so tests never touch data.json.
 test.before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vault-'));
-  for (const f of ['server.js', 'auth.js', 'db.js', 'index.html', 'script.js', 'style.css']) {
+  for (const f of ['server.js', 'app.js', 'auth.js', 'db.js', 'index.html', 'script.js', 'style.css']) {
     fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   }
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'junction');
