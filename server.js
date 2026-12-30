@@ -28,7 +28,11 @@ const apiLimiter = rateLimit({
 });
 app.use('/api', apiLimiter);
 
-app.use(express.static(__dirname));
+// Only these files are public. Serving the whole folder would also expose
+// data.json (password hashes) and the server source code.
+for (const file of ['index.html', 'style.css', 'script.js']) {
+  app.get(`/${file}`, (req, res) => res.sendFile(path.join(__dirname, file)));
+}
 
 function nextId(items) {
   return items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
